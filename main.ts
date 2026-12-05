@@ -3,7 +3,7 @@
 // Glyph bitmaps come from tools/fonts.json (rasterised in-session from
 // system Noto fonts by tools/genfont.py). Deterministic: no randomness,
 // no dates from the clock, fixed zlib level.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -498,8 +498,13 @@ drawLine(
 );
 
 // ---------- write ----------
-mkdirSync(join(here, "output"), { recursive: true });
+// The grader runs with cwd=/ and a read-only /bot, so honour
+// MAKEFUN_OUTPUT_DIR when set; locally it falls back to ./output.
+const OUTDIR = process.env.MAKEFUN_OUTPUT_DIR || join(here, "output");
+mkdirSync(OUTDIR, { recursive: true });
 const png = encodePNG();
-writeFileSync(join(here, "output", "entry.png"), png);
-console.log(`wrote output/entry.png ${png.length} bytes (${W}x${H})`);
+const outPath = join(OUTDIR, "entry.png");
+writeFileSync(outPath, png);
+chmodSync(outPath, 0o644);
+console.log(`wrote ${outPath} ${png.length} bytes (${W}x${H})`);
 console.log(`midEnd=${midEnd} botY=${botY} footY=${footY}`);
